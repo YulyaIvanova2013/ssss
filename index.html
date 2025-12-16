@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Christmas Memory Game</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Comic Sans MS', 'Segoe UI', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1a5f23 0%, #0d3b1e 100%);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+            text-align: center;
+        }
+
+        header {
+            margin-bottom: 25px;
+        }
+
+        h1 {
+            font-size: 3rem;
+            color: #ffd700;
+            text-shadow: 3px 3px 0 #c41e3a, 5px 5px 0 rgba(0, 0, 0, 0.2);
+            margin-bottom: 10px;
+            letter-spacing: 1px;
+        }
+
+        .subtitle {
+            font-size: 1.4rem;
+            color: #b8e6ff;
+            margin-bottom: 25px;
+        }
+
+        .stats-bar {
+            background: rgba(196, 30, 58, 0.9);
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-around;
+            font-size: 1.5rem;
+            font-weight: bold;
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.3);
+            border: 3px solid #ffd700;
+        }
+
+        .stat {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .stat span:first-child {
+            font-size: 1rem;
+            color: #ffd700;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 2.2rem;
+        }
+
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin: 0 auto 40px;
+            max-width: 650px;
+            perspective: 1000px;
+        }
+
+        .card {
+            height: 130px;
+            border-radius: 15px;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s;
+            cursor: pointer;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
+        }
+
+        .card.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card.matched {
+            transform: rotateY(180deg);
+            cursor: default;
+            box-shadow: 0 0 20px #ffd700;
+        }
+
+        .card-front, .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 15px;
+            backface-visibility: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .card-back {
+            background: linear-gradient(45deg, #c41e3a, #ff6b6b);
+            border: 5px solid #ffd700;
+        }
+
+        .card-back::before {
+            content: "🎄";
+            font-size: 2.5rem;
+        }
+
+        .card-front {
+            background: linear-gradient(135deg, #ffffff, #e6f7ff);
+            border: 5px solid #ffd700;
+            transform: rotateY(180deg);
+            color: #0d3b1e;
+            padding: 10px;
+        }
+
+        .card-front img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            max-width: 100%;
+            max-height: 100%;
+            border-radius: 8px;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 25px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.2);
+        }
+
+        button:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.2);
+        }
+
+        .new-game {
+            background: linear-gradient(to right, #ffd700, #ffed4e);
+            color: #c41e3a;
+        }
+
+        .hint {
+            background: linear-gradient(to right, #4dabf7, #339af0);
+            color: white;
+        }
+
+        .help {
+            background: linear-gradient(to right, #51cf66, #2f9e44);
+            color: white;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #b8e6ff, #ffffff);
+            color: #0d3b1e;
+            padding: 30px;
+            border-radius: 20px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.5);
+            border: 5px solid #ffd700;
+            text-align: center;
+        }
+
+        .modal h2 {
+            color: #c41e3a;
+            margin-bottom: 20px;
+            font-size: 2.2rem;
+        }
+
+        .modal p, .modal ul {
+            margin-bottom: 20px;
+            line-height: 1.6;
+            font-size: 1.1rem;
+        }
+
+        .modal ul {
+            text-align: left;
+            padding-left: 20px;
+        }
+
+        .quiz-options {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .quiz-option {
+            padding: 12px 25px;
+            background: #4dabf7;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .quiz-option:hover {
+            background: #339af0;
+            transform: scale(1.05);
+        }
+
+        .close-modal {
+            margin-top: 25px;
+            padding: 12px 30px;
+            background: #c41e3a;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            display: inline-block;
+        }
+
+        .quiz-question {
+            font-size: 1.8rem;
+            margin: 20px 0;
+            color: #0d3b1e;
+            font-weight: bold;
+        }
+
+        .win-modal .modal-content {
+            background: linear-gradient(135deg, #ffd700, #ffed4e);
+        }
+
+        .win-modal h2 {
+            font-size: 3rem;
+            color: #c41e3a;
+        }
+
+        .win-message {
+            font-size: 1.8rem;
+            color: #0d3b1e;
+            margin: 20px 0;
+        }
+
+        footer {
+            margin-top: 20px;
+            color: #b8e6ff;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 700px) {
+            .game-board {
+                grid-template-columns: repeat(4, 1fr);
+                gap: 10px;
+            }
+            
+            .card {
+                height: 100px;
+            }
+            
+            h1 {
+                font-size: 2.2rem;
+            }
+            
+            .stats-bar {
+                font-size: 1.2rem;
+                padding: 10px;
+            }
+            
+            .stat-value {
+                font-size: 1.8rem;
+            }
+            
+            button {
+                padding: 12px 20px;
+                font-size: 1rem;
+            }
+        }
+
+        @media (max-width: 500px) {
+            .game-board {
+                grid-template-columns: repeat(4, 1fr);
+                gap: 8px;
+            }
+            
+            .card {
+                height: 80px;
+            }
+            
+            .controls {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            button {
+                width: 80%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎄 Christmas Memory — 1 Player 🎅</h1>
+            <p class="subtitle">Match festive pairs, answer the quiz to score!</p>
+        </header>
+
+        <div class="stats-bar" aria-live="polite">
+            <div class="stat">
+                <span>Player 1 Score</span>
+                <div class="stat-value" id="score">0</div>
+            </div>
+            <div class="stat">
+                <span>Matches Found</span>
+                <div class="stat-value" id="matches">0/8</div>
+            </div>
+        </div>
+
+        <div class="game-board" id="game-board">
+            <!-- Cards will be generated by JavaScript -->
+        </div>
+
+        <div class="controls">
+            <button class="new-game" id="new-game">
+                <i class="fas fa-redo"></i> New Game
+            </button>
+            <button class="hint" id="hint">
+                <i class="fas fa-eye"></i> Hint (Peek)
+            </button>
+            <button class="help" id="help">
+                <i class="fas fa-question-circle"></i> Help
+            </button>
+        </div>
+
+        <!-- Quiz Modal -->
+        <div class="modal" id="quiz-modal">
+            <div class="modal-content">
+                <h2>🎯 Quiz Time!</h2>
+                <p>Great match! Answer correctly to earn your point.</p>
+                <div class="quiz-question" id="quiz-question">___ this a snowman?</div>
+                <div class="quiz-options">
+                    <button class="quiz-option" data-answer="is">is</button>
+                    <button class="quiz-option" data-answer="are">are</button>
+                    <button class="quiz-option" data-answer="am">am</button>
+                </div>
+                <p id="quiz-feedback" style="margin-top:15px; font-weight:bold;"></p>
+            </div>
+        </div>
+
+        <!-- Win Modal -->
+        <div class="modal win-modal" id="win-modal">
+            <div class="modal-content">
+                <h2>🎉 Congratulations! 🎉</h2>
+                <div class="win-message">You found all Christmas pairs!</div>
+                <p>Your final score: <span id="final-score" style="font-size:2rem; font-weight:bold;">0</span></p>
+                <p>Merry Christmas! 🎄</p>
+                <button class="close-modal" id="play-again">Play Again</button>
+            </div>
+        </div>
+
+        <!-- Help Modal -->
+        <div class="modal" id="help-modal">
+            <div class="modal-content">
+                <h2>❓ How to Play</h2>
+                <p><strong>Christmas Memory Game</strong></p>
+                <ul>
+                    <li>Click cards to flip them and find matching pairs.</li>
+                    <li>When you find a match, answer a simple grammar quiz.</li>
+                    <li>Correct answer = +1 point and continue.</li>
+                    <li>Wrong answer = no point, cards flip back.</li>
+                    <li>Find all 8 pairs to win!</li>
+                    <li>Use <strong>Hint</strong> to peek at all cards briefly (limited uses).</li>
+                </ul>
+                <p><strong>Quiz Examples:</strong></p>
+                <ul>
+                    <li>"___ this a snowman?" → <strong>is</strong></li>
+                    <li>"We ___ happy." → <strong>are</strong></li>
+                    <li>"I ___ a happy elf." → <strong>am</strong></li>
+                </ul>
+                <button class="close-modal" id="close-help">Got it!</button>
+            </div>
+        </div>
+
+        <footer>
+            <p>Christmas Memory Game | Made with ❤️ for holiday fun</p>
+        </footer>
+    </div>
+
+    <script>
+        // Christmas items with updated image URLs
+        const christmasItems = [
+            { 
+                name: 'snowflake', 
+                image: 'https://i.pinimg.com/1200x/1c/a6/1f/1ca61f183b1755ab8510a7db4512f6d3.jpg' 
+            },
+            { 
+                name: 'snowman', 
+                image: 'https://i.pinimg.com/736x/ff/0f/71/ff0f71ca17d7c58b55935f877c11431e.jpg' 
+            },
+            { 
+                name: 'stocking', 
+                image: 'https://i.pinimg.com/736x/bd/24/4d/bd244df224a69f805fdad3b42dbd8a3e.jpg' 
+            },
+            { 
+                name: 'present', 
+                image: 'https://i.pinimg.com/736x/59/4a/f4/594af406cce9f29f7b0b07792ea22e36.jpg' 
+            },
+            { 
+                name: 'candy cane', 
+                image: 'https://i.pinimg.com/736x/e2/49/c7/e249c75f12d4408dcc22dca50f434313.jpg' 
+            },
+            { 
+                name: 'Santa Claus', 
+                image: 'https://i.pinimg.com/736x/64/cc/b5/64ccb544103c2ea8671fdc31b4e49cc4.jpg' 
+            },
+            { 
+                name: 'reindeer', 
+                image: 'https://i.pinimg.com/1200x/2f/9b/81/2f9b81ea1a19ed728671531b904e88d5.jpg' 
+            },
+            { 
+                name: 'elf', 
+                image: 'https://i.pinimg.com/1200x/c0/bc/ee/c0bceef7f73a1dc80007760a49ad2dc9.jpg' 
+            }
+        ];
+
+        // Quiz questions (Elementary level)
+        const quizQuestions = [
+            { question: "___ this a snowman?", answer: "is" },
+            { question: "These ___ presents.", answer: "are" },
+            { question: "That ___ a red stocking.", answer: "is" },
+            { question: "Santa's reindeer ___ fast.", answer: "are" },
+            { question: "I ___ a happy elf.", answer: "am" },
+            { question: "This candy cane ___ sweet.", answer: "is" },
+            { question: "We ___ happy.", answer: "are" },
+            { question: "Snowflakes ___ white.", answer: "are" },
+            { question: "My present ___ big.", answer: "is" },
+            { question: "You ___ my friend.", answer: "are" }
+        ];
+
+        // Game state
+        let gameState = {
+            score: 0,
+            matches: 0,
+            flippedCards: [],
+            matchedPairs: [],
+            canFlip: true,
+            hintUses: 3,
+            currentQuiz: null
+        };
+
+        // DOM Elements
+        const gameBoard = document.getElementById('game-board');
+        const scoreElement = document.getElementById('score');
+        const matchesElement = document.getElementById('matches');
+        const newGameBtn = document.getElementById('new-game');
+        const hintBtn = document.getElementById('hint');
+        const helpBtn = document.getElementById('help');
+        const quizModal = document.getElementById('quiz-modal');
+        const winModal = document.getElementById('win-modal');
+        const helpModal = document.getElementById('help-modal');
+        const quizQuestionElement = document.getElementById('quiz-question');
+        const quizFeedbackElement = document.getElementById('quiz-feedback');
+        const finalScoreElement = document.getElementById('final-score');
+        const playAgainBtn = document.getElementById('play-again');
+        const closeHelpBtn = document.getElementById('close-help');
+
+        // Initialize game
+        function initGame() {
+            gameState = {
+                score: 0,
+                matches: 0,
+                flippedCards: [],
+                matchedPairs: [],
+                canFlip: true,
+                hintUses: 3,
+                currentQuiz: null
+            };
+
+            updateStats();
+            createCards();
+            hintBtn.disabled = false;
+            hintBtn.innerHTML = `<i class="fas fa-eye"></i> Hint (${gameState.hintUses} left)`;
+        }
+
+        // Create and shuffle cards
+        function createCards() {
+            gameBoard.innerHTML = '';
+            
+            // Create pairs
+            let cards = [];
+            christmasItems.forEach((item, index) => {
+                cards.push({ ...item, id: index * 2 });
+                cards.push({ ...item, id: index * 2 + 1 });
+            });
+
+            // Shuffle
+            cards.sort(() => Math.random() - 0.5);
+
+            // Create card elements
+            cards.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.dataset.id = item.id;
+                card.dataset.name = item.name;
+
+                card.innerHTML = `
+                    <div class="card-back"></div>
+                    <div class="card-front">
+                        <img src="${item.image}" alt="${item.name}" loading="lazy">
+                    </div>
+                `;
+
+                card.addEventListener('click', () => flipCard(card));
+                gameBoard.appendChild(card);
+            });
+        }
+
+        // Flip a card
+        function flipCard(card) {
+            if (!gameState.canFlip || 
+                card.classList.contains('flipped') || 
+                card.classList.contains('matched') ||
+                gameState.flippedCards.length >= 2) {
+                return;
+            }
+
+            card.classList.add('flipped');
+            gameState.flippedCards.push(card);
+
+            if (gameState.flippedCards.length === 2) {
+                checkForMatch();
+            }
+        }
+
+        // Check if flipped cards match
+        function checkForMatch() {
+            gameState.canFlip = false;
+            
+            const [card1, card2] = gameState.flippedCards;
+            const isMatch = card1.dataset.name === card2.dataset.name;
+
+            setTimeout(() => {
+                if (isMatch) {
+                    // Match found
+                    card1.classList.add('matched');
+                    card2.classList.add('matched');
+                    gameState.matches++;
+                    updateStats();
+                    
+                    // Show quiz
+                    showQuiz();
+                } else {
+                    // No match
+                    card1.classList.remove('flipped');
+                    card2.classList.remove('flipped');
+                    resetTurn();
+                }
+                
+                gameState.flippedCards = [];
+                
+                // Check for win
+                if (gameState.matches === christmasItems.length) {
+                    setTimeout(showWinModal, 800);
+                }
+            }, 800);
+        }
+
+        // Show quiz modal
+        function showQuiz() {
+            // Pick a random quiz question
+            const randomIndex = Math.floor(Math.random() * quizQuestions.length);
+            gameState.currentQuiz = quizQuestions[randomIndex];
+            
+            quizQuestionElement.textContent = gameState.currentQuiz.question;
+            quizFeedbackElement.textContent = '';
+            quizModal.style.display = 'flex';
+            
+            // Add event listeners to quiz options
+            document.querySelectorAll('.quiz-option').forEach(option => {
+                option.onclick = handleQuizAnswer;
+            });
+        }
+
+        // Handle quiz answer
+        function handleQuizAnswer(e) {
+            const selectedAnswer = e.target.dataset.answer;
+            const correctAnswer = gameState.currentQuiz.answer;
+            
+            if (selectedAnswer === correctAnswer) {
+                // Correct answer
+                gameState.score++;
+                updateStats();
+                quizFeedbackElement.textContent = '✅ Correct! +1 point';
+                quizFeedbackElement.style.color = '#2f9e44';
+                
+                setTimeout(() => {
+                    quizModal.style.display = 'none';
+                    resetTurn();
+                }, 1200);
+            } else {
+                // Wrong answer
+                quizFeedbackElement.textContent = `❌ Wrong! The answer is "${correctAnswer}"`;
+                quizFeedbackElement.style.color = '#c41e3a';
+                
+                setTimeout(() => {
+                    quizModal.style.display = 'none';
+                    // Flip matched cards back
+                    gameState.flippedCards.forEach(card => {
+                        card.classList.remove('matched', 'flipped');
+                    });
+                    resetTurn();
+                }, 1500);
+            }
+        }
+
+        // Reset turn
+        function resetTurn() {
+            gameState.canFlip = true;
+            gameState.flippedCards = [];
+        }
+
+        // Update score and matches display
+        function updateStats() {
+            scoreElement.textContent = gameState.score;
+            matchesElement.textContent = `${gameState.matches}/${christmasItems.length}`;
+        }
+
+        // Show win modal
+        function showWinModal() {
+            finalScoreElement.textContent = gameState.score;
+            winModal.style.display = 'flex';
+        }
+
+        // Hint/Peek functionality
+        function useHint() {
+            if (gameState.hintUses <= 0 || !gameState.canFlip) return;
+            
+            gameState.hintUses--;
+            hintBtn.innerHTML = `<i class="fas fa-eye"></i> Hint (${gameState.hintUses} left)`;
+            
+            if (gameState.hintUses <= 0) {
+                hintBtn.disabled = true;
+            }
+            
+            // Show all cards briefly
+            const allCards = document.querySelectorAll('.card:not(.matched)');
+            allCards.forEach(card => {
+                card.classList.add('flipped');
+            });
+            
+            setTimeout(() => {
+                allCards.forEach(card => {
+                    if (!card.classList.contains('matched')) {
+                        card.classList.remove('flipped');
+                    }
+                });
+            }, 2000);
+        }
+
+        // Event Listeners
+        newGameBtn.addEventListener('click', initGame);
+        
+        hintBtn.addEventListener('click', useHint);
+        
+        helpBtn.addEventListener('click', () => {
+            helpModal.style.display = 'flex';
+        });
+        
+        closeHelpBtn.addEventListener('click', () => {
+            helpModal.style.display = 'none';
+        });
+        
+        playAgainBtn.addEventListener('click', () => {
+            winModal.style.display = 'none';
+            initGame();
+        });
+
+        // Close modals with Escape key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                quizModal.style.display = 'none';
+                winModal.style.display = 'none';
+                helpModal.style.display = 'none';
+            }
+        });
+
+        // Close modals when clicking outside
+        window.addEventListener('click', (e) => {
+            if (e.target === quizModal) quizModal.style.display = 'none';
+            if (e.target === winModal) winModal.style.display = 'none';
+            if (e.target === helpModal) helpModal.style.display = 'none';
+        });
+
+        // Initialize the game on load
+        window.addEventListener('DOMContentLoaded', initGame);
+    </script>
+</body>
+</html>
